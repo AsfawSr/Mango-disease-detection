@@ -16,4 +16,6 @@
 evaluation/private/
 evaluation/reports/
 evaluation/generated/
+**/integration_test/generated/
+**/test_driver/results/
 *.log

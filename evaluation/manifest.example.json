@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "purpose": "independent-test",
+  "independence_confirmed": false,
+  "notes": "EXAMPLE ONLY. Replace paths, groups and labels with real reviewed data. Confirm independence only with evidence.",
+  "images": [
+    {
+      "id": "leaf-001",
+      "path": "private/leaf-001.jpg",
+      "expected_label": "Gall Midge",
+      "group": "orchard-a-tree-001",
+      "split": "test",
+      "reviewed_by": "",
+      "label_verified": false
+    }
+  ]
+}
