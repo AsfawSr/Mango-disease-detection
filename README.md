@@ -1,41 +1,90 @@
-# Mango disease detection
+# Mango Leaf Check
 
-An offline Flutter application for classifying mango-leaf photos as Gall Midge,
-Healthy, or Sooty Mould. The application lives in
-`image-classification-mango-disease-detection-flutter/my_tflit_app`.
+An Android app that checks mango-leaf photos for **Gall Midge**, **Healthy**, or
+**Sooty Mould** using a TensorFlow Lite model on the device. This repository is
+maintained by Asfaw.
 
-## Starting point and attribution
+Choose a photo from the gallery or take one with the camera to see a predicted
+class and its confidence. The app processes photos locally without a backend.
 
-The starting files were present locally without commit history. Their README
-references https://github.com/WinsWebsA/image-classification-mango-disease-detection-flutter.
-Public upstream commits identify WinsWebsA / Amankwaa Ernest Winchester and
-amankwaa (GitHub account winsweba). This repository's initial commit records a
-local import, not authorship of the original application, model, or images.
-No upstream license was included; permission to redistribute these materials
-must be resolved before public release. No license is invented here.
+## Features
 
-The empty nested Git metadata was preserved in the ignored `.nested-git-backup`
-directory. The outer repository is the working repository for all new commits.
+- Camera and gallery input with loading, retry, and error handling.
+- On-device prediction with confidence and an uncertainty message.
+- Model checksum, label-order, and input/output compatibility checks.
+- Dataset auditing and an on-device evaluation workflow using the app's prediction code.
 
-## Accuracy status
+## Validation status
 
-**Unverified. No 90% accuracy claim is supported yet.** The existing dataset has
-55 files per class (165 total); training membership, source permissions, and
-label verification are unknown. It is development data only. There are currently
-no independent labelled test photos. Prediction confidence is not measured
-accuracy. No backend is required for on-device predictions.
+**Model accuracy has not been independently verified.** A confidence score is
+not a measured accuracy result, and the project does not currently support a
+90% accuracy claim.
 
-## Development
+Static analysis, all 16 software tests, and the Android debug APK build passed.
+Phone testing is pending. The existing 165 images are development data with
+unverified training membership and labels. New independently reviewed photos
+and verification of the original model's expected preprocessing are still needed.
 
-Read the [project plan](PROJECT_PLAN.md), [run and evaluation guide](docs/RUN_AND_EVALUATE.md),
-[model card](docs/MODEL_CARD.md), [validation protocol](docs/VALIDATION.md), and
-[release checklist](docs/RELEASE_CHECKLIST.md).
+The model supports only the three listed classes. Other diseases or unrelated
+photos can produce incorrect results, including high-confidence results.
+Confirm suspected disease with an agricultural expert.
 
-The app now checks its model and label contract, waits for initialization,
-handles prediction errors and shows confidence/uncertainty. Dataset audit and
-on-device evaluation tools share the same preprocessing/inference code as the
-application. Generated private evaluation data and reports are ignored by Git.
+## Run locally
 
-Android is the implementation target. No server, database or login is needed
-for the current offline classification scope. User accounts, cloud history,
-expert review services and a training web interface are outside this milestone.
+Use Flutter **3.44.2**, Dart **3.12.2**, Android SDK **36**, and JDK **17 or 21**.
+Connect an Android phone with USB debugging enabled, or start an emulator.
+Android **7.0 / API 24** or later is required.
+
+From this repository's root:
+
+```sh
+cd "image-classification-mango-disease-detection-flutter/my_tflit_app"
+flutter pub get
+flutter devices
+flutter run -d DEVICE_ID
+```
+
+Replace `DEVICE_ID` with the Android device ID reported by Flutter.
+
+## Check and build
+
+Run these commands from the Flutter application directory:
+
+```sh
+flutter analyze
+flutter test
+flutter build apk --debug
+```
+
+The APK is written to `build/app/outputs/flutter-apk/app-debug.apk` inside that
+directory. Production signing and release validation are pending.
+
+## Project layout
+
+| Location | Contents |
+| --- | --- |
+| `image-classification-mango-disease-detection-flutter/my_tflit_app/` | Flutter app, tests, and evaluation tools |
+| `image-classification-mango-disease-detection-flutter/dataset/` | Inherited development images |
+| `evaluation/` | Data-collection and manifest templates |
+| `docs/` | Model details, validation protocol, and run instructions |
+| `.github/workflows/` | Automated software and Android build checks |
+
+## Documentation
+
+- [Project plan](PROJECT_PLAN.md)
+- [Run and evaluation guide](docs/RUN_AND_EVALUATE.md)
+- [Model card](docs/MODEL_CARD.md)
+- [Validation protocol](docs/VALIDATION.md)
+- [Release checklist](docs/RELEASE_CHECKLIST.md)
+
+## Privacy and scope
+
+The app does not upload photos or save diagnosis history. Accounts, cloud sync,
+and an expert-review service are outside the current offline application scope.
+Android is the current target; iOS and desktop have not been validated, and web
+is not supported by this native inference implementation.
+
+## Acknowledgements
+
+See [source attribution and provenance](NOTICE.md) for the starting code, model,
+and dataset. Redistribution permissions remain unresolved.
