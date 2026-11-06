@@ -1,251 +1,187 @@
 import 'dart:io';
-
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
-import 'package:flutter_tflite/flutter_tflite.dart';
 import 'package:image_picker/image_picker.dart';
+import 'prediction.dart';
+import 'classifier.dart';
 
-import 'dart:developer' as devtools;
-
-void main() {
-  runApp(const MyApp());
-}
+void main() => runApp(const MyApp());
+typedef PickPhoto = Future<XFile?> Function(ImageSource source);
 
 class MyApp extends StatelessWidget {
-  const MyApp({super.key});
-
-  // This widget is the root of your application.
+  const MyApp({super.key, this.classifier, this.pickPhoto});
+  final LeafClassifier? classifier;
+  final PickPhoto? pickPhoto;
   @override
-  Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Flutter Demo',
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
-        useMaterial3: true,
-      ),
-      home: const MyHomePage(),
-    );
-  }
+  Widget build(BuildContext context) => MaterialApp(
+        title: 'Mango Leaf Check',
+        theme: ThemeData(
+            colorScheme:
+                ColorScheme.fromSeed(seedColor: const Color(0xff28633d)),
+            useMaterial3: true),
+        home: LeafCheckPage(
+            classifier: classifier ?? TfliteLeafClassifier(),
+            pickPhoto: pickPhoto),
+      );
 }
 
-class MyHomePage extends StatefulWidget {
-  const MyHomePage({super.key});
-
+class LeafCheckPage extends StatefulWidget {
+  const LeafCheckPage({super.key, required this.classifier, this.pickPhoto});
+  final LeafClassifier classifier;
+  final PickPhoto? pickPhoto;
   @override
-  State<MyHomePage> createState() => _MyHomePageState();
+  State<LeafCheckPage> createState() => _LeafCheckPageState();
 }
 
-class _MyHomePageState extends State<MyHomePage> {
-  File? filePath;
-  String label = '';
-  double confidence = 0.0;
-
-  Future<void> _tfLteInit() async {
-    String? res = await Tflite.loadModel(
-        model: "assets/model_unquant.tflite",
-        labels: "assets/labels.txt",
-        numThreads: 1, // defaults to 1
-        isAsset:
-            true, // defaults to true, set to false to load resources outside assets
-        useGpuDelegate:
-            false // defaults to false, set to true to use GPU delegate
-        );
-  }
-
-  pickImageGallery() async {
-    final ImagePicker picker = ImagePicker();
-// Pick an image.
-    final XFile? image = await picker.pickImage(source: ImageSource.gallery);
-
-    if (image == null) return;
-
-    var imageMap = File(image.path);
-
-    setState(() {
-      filePath = imageMap;
-    });
-
-    var recognitions = await Tflite.runModelOnImage(
-        path: image.path, // required
-        imageMean: 0.0, // defaults to 117.0
-        imageStd: 255.0, // defaults to 1.0
-        numResults: 2, // defaults to 5
-        threshold: 0.2, // defaults to 0.1
-        asynch: true // defaults to true
-        );
-
-    if (recognitions == null) {
-      devtools.log("recognitions is Null");
-      return;
-    }
-    devtools.log(recognitions.toString());
-    setState(() {
-      confidence = (recognitions[0]['confidence'] * 100);
-      label = recognitions[0]['label'].toString();
-    });
-  }
-
-  pickImageCamera() async {
-    final ImagePicker picker = ImagePicker();
-// Pick an image.
-    final XFile? image = await picker.pickImage(source: ImageSource.camera);
-
-    if (image == null) return;
-
-    var imageMap = File(image.path);
-
-    setState(() {
-      filePath = imageMap;
-    });
-
-    var recognitions = await Tflite.runModelOnImage(
-        path: image.path, // required
-        imageMean: 0.0, // defaults to 117.0
-        imageStd: 255.0, // defaults to 1.0
-        numResults: 2, // defaults to 5
-        threshold: 0.2, // defaults to 0.1
-        asynch: true // defaults to true
-        );
-
-    if (recognitions == null) {
-      devtools.log("recognitions is Null");
-      return;
-    }
-    devtools.log(recognitions.toString());
-    setState(() {
-      confidence = (recognitions[0]['confidence'] * 100);
-      label = recognitions[0]['label'].toString();
-    });
-  }
-
-  @override
-  void dispose() {
-    // TODO: implement dispose
-    super.dispose();
-    Tflite.close();
-  }
+class _LeafCheckPageState extends State<LeafCheckPage> {
+  bool _ready = false;
+  bool _busy = false;
+  String? _error;
+  Uint8List? _photo;
+  Prediction? _prediction;
+  final _picker = ImagePicker();
 
   @override
   void initState() {
-    // TODO: implement initState
     super.initState();
-    _tfLteInit();
+    _initialize();
+  }
+
+  Future<void> _initialize() async {
+    setState(() {
+      _busy = true;
+      _error = null;
+      _ready = false;
+    });
+    try {
+      await widget.classifier.initialize();
+      if (!mounted) return;
+      setState(() => _ready = true);
+      // Android can destroy the activity while the camera is open.
+      if (widget.pickPhoto == null && Platform.isAndroid) {
+        final recovered = await _picker.retrieveLostData();
+        if (!mounted) return;
+        if (recovered.exception != null) throw recovered.exception!;
+        if (recovered.files?.isNotEmpty ?? false) {
+          await _classify(recovered.files!.first);
+        }
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(() => _error = _ready
+            ? 'Could not recover the photo. Please choose it again.'
+            : 'The model could not load. Retry or restart the app.');
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _choose(ImageSource source) async {
+    if (!_ready || _busy) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+      _prediction = null;
+      _photo = null;
+    });
+    try {
+      final photo = await (widget.pickPhoto?.call(source) ??
+          _picker.pickImage(source: source, requestFullMetadata: false));
+      if (photo != null && mounted) await _classify(photo);
+    } catch (_) {
+      if (mounted) {
+        setState(() => _error =
+            'Could not process the photo. Check photo/camera permission and try a clear JPG or PNG.');
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _classify(XFile file) async {
+    if (await file.length() > maxImageBytes) {
+      throw const FormatException('Photo exceeds 20 MB');
+    }
+    final bytes = await file.readAsBytes();
+    final prediction = await widget.classifier.predict(bytes);
+    if (!mounted) return;
+    setState(() {
+      _photo = bytes;
+      _prediction = prediction;
+    });
   }
 
   @override
   Widget build(BuildContext context) {
+    final result = _prediction;
     return Scaffold(
-      appBar: AppBar(
-        title: const Text("Mango Dresses Detection"),
-      ),
-      body: SingleChildScrollView(
-        child: Center(
-          child: Column(
-            children: [
-              const SizedBox(
-                height: 12,
-              ),
-              Card(
-                elevation: 20,
-                clipBehavior: Clip.hardEdge,
-                child: SizedBox(
-                  width: 300,
-                  child: SingleChildScrollView(
-                    child: Column(
-                      children: [
-                        const SizedBox(
-                          height: 18,
-                        ),
-                        Container(
-                          height: 280,
-                          width: 280,
-                          decoration: BoxDecoration(
-                            color: Colors.white,
-                            borderRadius: BorderRadius.circular(12),
-                            image: const DecorationImage(
-                              image: AssetImage('assets/upload.jpg'),
-                            ),
-                          ),
-                          child: filePath == null
-                              ? const Text('')
-                              : Image.file(
-                                  filePath!,
-                                  fit: BoxFit.fill,
-                                ),
-                        ),
-                        const SizedBox(
-                          height: 12,
-                        ),
-                        Padding(
-                          padding: const EdgeInsets.all(8.0),
-                          child: Column(
-                            children: [
-                              Text(
-                                label,
-                                style: const TextStyle(
-                                  fontSize: 18,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                              const SizedBox(
-                                height: 12,
-                              ),
-                              Text(
-                                "The Accuracy is ${confidence.toStringAsFixed(0)}%",
-                                style: const TextStyle(
-                                  fontSize: 18,
-                                ),
-                              ),
-                              const SizedBox(
-                                height: 12,
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(
-                height: 8,
-              ),
-              ElevatedButton(
-                onPressed: () {
-                  pickImageCamera();
-                },
-                style: ElevatedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 30, vertical: 10),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(13),
-                    ),
-                    foregroundColor: Colors.black),
-                child: const Text(
-                  "Take a Photo",
-                ),
-              ),
-              const SizedBox(
-                height: 8,
-              ),
-              ElevatedButton(
-                onPressed: () {
-                  pickImageGallery();
-                },
-                style: ElevatedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 30, vertical: 10),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(13),
-                    ),
-                    foregroundColor: Colors.black),
-                child: const Text(
-                  "Pick from gallery",
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
+      appBar: AppBar(title: const Text('Mango Leaf Check')),
+      body: Center(
+          child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 560),
+        child: ListView(padding: const EdgeInsets.all(24), children: [
+          Text('Check a mango leaf',
+              style: Theme.of(context).textTheme.headlineMedium),
+          const SizedBox(height: 8),
+          const Text(
+              'Use a clear photo of one leaf in natural light. Keep the whole leaf visible.'),
+          const SizedBox(height: 20),
+          if (_photo != null)
+            ClipRRect(
+                borderRadius: BorderRadius.circular(16),
+                child: Image.memory(_photo!, height: 260, fit: BoxFit.contain))
+          else
+            const SizedBox(
+                height: 140, child: Icon(Icons.eco_outlined, size: 80)),
+          if (_busy) ...[
+            const LinearProgressIndicator(),
+            const SizedBox(height: 8),
+            Text(_ready ? 'Checking photo…' : 'Loading model…'),
+          ],
+          if (_error != null) ...[
+            const SizedBox(height: 16),
+            Text(_error!,
+                style: TextStyle(color: Theme.of(context).colorScheme.error)),
+            if (!_ready)
+              TextButton(
+                  onPressed: _busy ? null : _initialize,
+                  child: const Text('Retry model loading')),
+          ],
+          if (result != null) ...[
+            const SizedBox(height: 20),
+            Text(result.accepted ? result.label : 'Unable to classify reliably',
+                style: Theme.of(context).textTheme.titleLarge),
+            const SizedBox(height: 8),
+            Text(
+                'Prediction confidence: ${(result.confidence * 100).toStringAsFixed(1)}%'),
+            if (!result.accepted)
+              const Text(
+                  'Try a clearer photo. The model is uncertain about this image.'),
+          ],
+          const SizedBox(height: 20),
+          FilledButton.icon(
+              onPressed:
+                  _ready && !_busy ? () => _choose(ImageSource.camera) : null,
+              icon: const Icon(Icons.camera_alt_outlined),
+              label: const Text('Take a photo')),
+          const SizedBox(height: 8),
+          OutlinedButton.icon(
+              onPressed:
+                  _ready && !_busy ? () => _choose(ImageSource.gallery) : null,
+              icon: const Icon(Icons.photo_library_outlined),
+              label: const Text('Choose from gallery')),
+          const SizedBox(height: 24),
+          const Text(
+              'Accuracy has not been independently verified. Confidence is not accuracy. '
+              'Supports Gall Midge, Healthy and Sooty Mould only. Other diseases or unrelated '
+              'photos may receive an incorrect result, even with high confidence. '
+              'Confirm suspected disease with an agricultural expert.'),
+          const SizedBox(height: 12),
+          const Text(
+              'Photos are processed on your device. This app does not upload or save diagnosis history.'),
+        ]),
+      )),
     );
   }
 }
