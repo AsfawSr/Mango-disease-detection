@@ -20,3 +20,6 @@ evaluation/generated/
 **/integration_test/generated/
 **/test_driver/results/
 *.log
+**/node_modules/
+**/.vercel/
+web-demo/.cache/

@@ -68,6 +68,19 @@ directory. Production signing and release validation are pending.
 | `evaluation/` | Data-collection and manifest templates |
 | `docs/` | Model details, validation protocol, and run instructions |
 | `.github/workflows/` | Automated software and Android build checks |
+| `web-demo/` | Standalone interactive browser demo, ready for Vercel |
+
+## Portfolio demo
+
+The [browser companion](web-demo/README.md) lets visitors try the model with a
+photo or three development samples without installing the Android app. It is a
+separate JavaScript/WebAssembly implementation, with local image processing,
+confidence scores, project notes and Vercel deployment configuration.
+
+Its browser-specific preprocessing has not been established as numerically
+equivalent to the mobile pipeline. Neither implementation has independently
+verified accuracy. See the demo guide for checks completed and remaining browser
+validation. No live Vercel deployment is claimed yet.
 
 ## Documentation
 
@@ -81,8 +94,9 @@ directory. Production signing and release validation are pending.
 
 The app does not upload photos or save diagnosis history. Accounts, cloud sync,
 and an expert-review service are outside the current offline application scope.
-Android is the current target; iOS and desktop have not been validated, and web
-is not supported by this native inference implementation.
+Android is the mobile app's current target; iOS and desktop have not been
+validated. The native Flutter app does not support web; `web-demo/` provides a
+separate browser companion.
 
 ## Acknowledgements
 

@@ -60,3 +60,14 @@ PC also failed due to an ADB server/protocol error. No independent labelled
 data is available. Original-export preprocessing compatibility, field evidence,
 model improvement/retraining if needed, asset permissions and production
 signing remain explicit requirements before a validated public release.
+
+## Browser portfolio companion
+
+Added `web-demo/` as a separate Vercel-ready website: project overview,
+photo/sample selection, actual TensorFlow Lite WebAssembly inference in a worker,
+confidence/uncertainty, validation notes and credits. Ten browser-demo logic tests,
+static integrity checks and local HTTP checks pass. The actual worker/engine
+also passes a Node-VM synthetic-input smoke test. Browser UI automation was
+unavailable, so responsive rendering, deployed CSP and real-browser compatibility
+remain to be checked. Browser preprocessing equivalence and accuracy are unverified.
+The existing Vercel login token was invalid; deployment remains with the owner.
