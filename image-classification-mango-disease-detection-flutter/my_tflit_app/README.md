@@ -1,16 +1,21 @@
-# my_tflit_app
+# Mango Leaf Check
 
-A new Flutter project.
+Offline mango-leaf classification for Gall Midge, Healthy and Sooty Mould.
+Accuracy has not been independently verified. Prediction confidence is not
+measured accuracy.
 
-## Getting Started
+## Run
 
-This project is a starting point for a Flutter application.
+Use Flutter 3.44.2 and an Android phone/emulator (API 24 or later):
 
-A few resources to get you started if this is your first Flutter project:
+```sh
+flutter pub get
+flutter analyze
+flutter test
+flutter run -d DEVICE_ID
+```
 
-- [Lab: Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Cookbook: Useful Flutter samples](https://docs.flutter.dev/cookbook)
+See the repository's [run and evaluation guide](../../docs/RUN_AND_EVALUATE.md),
+[model card](../../docs/MODEL_CARD.md), and [project plan](../../PROJECT_PLAN.md).
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+No backend is required. This app does not upload photos or save diagnosis history.

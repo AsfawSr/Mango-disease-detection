@@ -4,6 +4,7 @@
 **/.flutter-plugins*
 **/local.properties
 **/.gradle/
+**/.kotlin/
 **/android/gradlew
 **/android/gradlew.bat
 **/android/gradle/wrapper/gradle-wrapper.jar

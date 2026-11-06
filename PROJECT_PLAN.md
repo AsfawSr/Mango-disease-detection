@@ -40,5 +40,23 @@ Goal: a reliable offline mango-leaf classifier with reproducible evaluation.
 
 ## Completion record
 
-Update this section with actual commit milestones and verification results.
-Software completion must be distinguished from pending data and field evidence.
+1. `8cb7a86` — baseline import and attribution.
+2. `e6b5fe0` — plan and independent-validation protocol.
+3. `bbe8357` — reliable offline prediction flow, explicit preprocessing,
+   confidence/uncertainty display and application tests.
+4. `582820e` — data inventory/audit, shared on-device evaluation, complete-result
+   metrics, Wilson interval, collection templates and evaluation tests.
+5. Delivery commit — Android dependency/build compatibility, CI, model card,
+   run/evaluation guide and release checklist.
+
+Verified: formatting, static analysis, 16 unit/widget tests, and preparation of
+the 165-image development manifest and embedded evaluation source. Android
+debug APK build succeeded with Flutter 3.44.2 / JDK 21, and the model packaged in
+the APK matches the recorded SHA-256. No real model accuracy was measured by
+those software/build checks. CI is defined but has not run remotely.
+
+Phone evaluation is pending at the owner's request. Device discovery on this
+PC also failed due to an ADB server/protocol error. No independent labelled
+data is available. Original-export preprocessing compatibility, field evidence,
+model improvement/retraining if needed, asset permissions and production
+signing remain explicit requirements before a validated public release.

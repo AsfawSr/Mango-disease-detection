@@ -24,3 +24,18 @@ directory. The outer repository is the working repository for all new commits.
 label verification are unknown. It is development data only. There are currently
 no independent labelled test photos. Prediction confidence is not measured
 accuracy. No backend is required for on-device predictions.
+
+## Development
+
+Read the [project plan](PROJECT_PLAN.md), [run and evaluation guide](docs/RUN_AND_EVALUATE.md),
+[model card](docs/MODEL_CARD.md), [validation protocol](docs/VALIDATION.md), and
+[release checklist](docs/RELEASE_CHECKLIST.md).
+
+The app now checks its model and label contract, waits for initialization,
+handles prediction errors and shows confidence/uncertainty. Dataset audit and
+on-device evaluation tools share the same preprocessing/inference code as the
+application. Generated private evaluation data and reports are ignored by Git.
+
+Android is the implementation target. No server, database or login is needed
+for the current offline classification scope. User accounts, cloud history,
+expert review services and a training web interface are outside this milestone.

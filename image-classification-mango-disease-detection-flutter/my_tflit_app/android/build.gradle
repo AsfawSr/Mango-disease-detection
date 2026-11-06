@@ -13,6 +13,18 @@ subprojects {
     project.evaluationDependsOn(':app')
 }
 
+// tflite_flutter 0.12.1 targets Java 11 but leaves Kotlin at the host JDK's
+// default. Align its Kotlin bytecode target without modifying the pub cache.
+subprojects { subproject ->
+    if (subproject.name == 'tflite_flutter') {
+        subproject.afterEvaluate {
+            subproject.tasks.withType(org.jetbrains.kotlin.gradle.tasks.KotlinCompile).configureEach {
+                kotlinOptions.jvmTarget = '11'
+            }
+        }
+    }
+}
+
 tasks.register("clean", Delete) {
     delete rootProject.buildDir
 }

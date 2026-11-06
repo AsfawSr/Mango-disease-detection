@@ -1,5 +1,5 @@
 name: my_tflit_app
-description: "A new Flutter project."
+description: "Offline mango-leaf classification with reproducible evaluation tooling."
 # The following line prevents the package from being accidentally published to
 # pub.dev using `flutter pub publish`. This is preferred for private packages.
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
@@ -19,7 +19,8 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 version: 1.0.0+1
 
 environment:
-  sdk: '>=3.2.2 <4.0.0'
+  sdk: '>=3.12.0 <4.0.0'
+  flutter: '>=3.44.2'
 
 # Dependencies specify other packages that your package needs in order to work.
 # To automatically upgrade your package dependencies to the latest versions
@@ -39,6 +40,8 @@ dependencies:
   tflite_flutter: 0.12.1
   image: 4.5.4
   crypto: 3.0.6
+  # Minimum native lifecycle implementation compatible with Flutter's current embedding.
+  flutter_plugin_android_lifecycle: 2.0.35
 dev_dependencies:
   integration_test:
     sdk: flutter
